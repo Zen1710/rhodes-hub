@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
@@ -6,6 +7,10 @@ import { runOnFixture } from '#lib/server/tool-harness.ts';
 import run from './run';
 
 const defaults = { quality: 80, output: 'same', metadata: 'strip' };
+const sha256 = async (path: string) =>
+	createHash('sha256')
+		.update(await readFile(path))
+		.digest('hex');
 
 describe('Compress', () => {
 	it('shrinks a JPG, keeps its name and format, and strips metadata by default', async () => {
@@ -67,7 +72,7 @@ describe('Compress', () => {
 		const [out] = result.outputs;
 
 		expect(out.name).toBe('photo.jpg');
-		expect(await readFile(out.path)).toEqual(await readFile(resolve('tests/fixtures/photo.jpg')));
+		expect(await sha256(out.path)).toBe(await sha256(resolve('tests/fixtures/photo.jpg')));
 		expect(result.note).toBe('Already optimized');
 		await result.cleanup();
 	});
